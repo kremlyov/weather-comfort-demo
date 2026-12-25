@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Погода · Шторка комфортности</title>
+<style>
+@font-face{font-family:YS;src:url('assets/text-regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:YS;src:url('assets/text-medium.woff2') format('woff2');font-weight:500 700;font-display:swap}
+:root{color:#262633;font:16px/1.375 YS,Arial,sans-serif;background:#fff;--muted:#85889e;--page-scroll-length:0px;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+html{overscroll-behavior:none}
+body{display:grid;justify-items:center;align-content:start;margin:0;min-height:calc(100vh + var(--page-scroll-length));min-height:calc(100lvh + var(--page-scroll-length))}
+@media (hover:none) and (pointer:coarse){:root{--page-scroll-length:96px}}
+p,h1,dl,dd{margin:0}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #7350ff;outline-offset:3px}
+img{display:block;-webkit-user-drag:none}
+.weather-app{
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+  --home-y:calc(148px + var(--safe-top));--card-height:366px;
+  --sheet-top:var(--home-y);--sheet-height:var(--card-height);
+  --header-height:0px;--morph:0;--surface:#f3f3f3;--corners:44px 44px 36px 36px;
+  --gutter:24px;
+  font-feature-settings:"lnum" 1,"pnum" 1;
+  position:relative;isolation:isolate;width:min(390px,100%);height:100vh;height:100dvh;
+  background:#fff;-webkit-tap-highlight-color:transparent;
+}
+.home,.backdrop{position:absolute;inset:0 0 auto;height:calc(100vh + var(--page-scroll-length));height:calc(100lvh + var(--page-scroll-length))}
+.home{overflow:hidden}
+.location{
+  position:absolute;z-index:1;top:calc(10px + var(--safe-top));left:0;right:0;height:48px;
+  display:flex;align-items:center;gap:12px;padding:0 12px 8px 16px;font-weight:500;
+  background:linear-gradient(white 63%,#fff0);
+}
+.location .place{flex:1;margin-left:-2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.location .control{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#f2f2f2}
+.map{position:absolute;inset:calc(10px + var(--safe-top)) 0 auto;height:200px;overflow:hidden;background:#fff}
+.map-image{position:absolute;width:509px;height:697px;left:calc(50% - 253px);top:-238px;object-fit:cover}
+.brand{position:absolute;top:92px;left:10px;display:flex;gap:2px;padding:4px;background:#fff;border-radius:22px}
+.map-pin{position:absolute;top:56px;left:50%;transform:translateX(-50%)}
+.map-label{position:absolute;right:12px;top:88px;padding:11px 16px;background:#fff;border-radius:20px;font:500 14px/18px YS,Arial,sans-serif;box-shadow:0 4px 10px #939cb033}
+.feed{position:absolute;inset:calc(var(--home-y) + var(--card-height)) 0 0;background:#fff;overflow:hidden}
+.chips,.forecast,.clothing-row{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+.chips{gap:6px;padding:12px 16px 0}
+.chip{display:flex;flex:none;align-items:center;gap:8px;padding:4px 20px 4px 4px;background:var(--surface);border-radius:100px;color:#000;font-size:14px;line-height:18px;white-space:nowrap}
+.chip:first-child{background:linear-gradient(90deg,#ffe7e6 14%,#f3f3f3 68%)}
+.chip:last-child{padding-right:16px}
+.chip img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.forecast{gap:24px;height:122px;padding:16px 20px;list-style:none;margin:9px 0 0;position:relative;left:-1px}
+.forecast li{display:flex;flex-direction:column;flex:0 0 44px;align-items:center;gap:8px;line-height:20px;white-space:nowrap}
+.forecast li.rain{gap:1px}
+.hour-icon{position:relative;display:grid;height:32px;width:32px;place-items:center}
+.rain-cloud{position:absolute;top:4.5px;left:3.5px}
+.drops{position:absolute;top:23px;left:5px;display:flex;gap:1px}
+.rain-percent{display:block;color:#77acf4;font-size:12px;line-height:14px;text-align:center}
+.forecast strong{font-weight:500;line-height:22px}
+.ad{position:relative;margin:7.25px 16px 0;aspect-ratio:4/3;border-radius:20px;overflow:hidden;box-shadow:0 4px 10px #939cb033}
+.ad-image{position:absolute;top:0;left:-2.793%;width:107.821%;height:107.635%;object-fit:cover}
+.ad-menu{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#0003;-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+.backdrop{z-index:2;background:#000;opacity:calc(var(--morph) * .6 * var(--backdrop-strength,1));pointer-events:none}
+.weather-app[data-open] .backdrop{pointer-events:auto;touch-action:none}
+.sheet-window{
+  position:absolute;z-index:3;inset:0 0 calc(-1 * var(--page-scroll-length));
+  pointer-events:none;overflow:hidden;overflow:clip;
+}
+.weather-app[data-open] .sheet-window{bottom:calc(-1 * var(--page-offset,0px))}
+.sheet,.card-underlay{position:absolute;left:0;right:0;isolation:isolate;border-radius:var(--corners);background:var(--surface)}
+.sheet{top:var(--sheet-top);height:var(--sheet-height);pointer-events:auto}
+.card-underlay{
+  --expand-alpha:1;--more:0;z-index:1;top:var(--home-y);height:var(--card-height);
+  visibility:hidden;pointer-events:none;
+}
+.weather-app[data-open] .card-underlay{visibility:visible}
+/* The speech bubble projects 8px above the closed card. Once the header clears it,
+   the entire scroll area clips to the sheet's rounded corners. */
+.viewport{
+  --overhang:max(0px,8px - var(--header-height));
+  position:absolute;inset:calc(-1 * var(--overhang)) 0 0;padding-top:var(--overhang);
+  overflow:hidden;overflow-anchor:none;border-radius:inherit;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.viewport::-webkit-scrollbar,.chips::-webkit-scrollbar,.forecast::-webkit-scrollbar,.clothing-row::-webkit-scrollbar{display:none}
+.weather-app[data-open] .viewport{overflow:auto;overscroll-behavior:none;outline:none}
+.weather-app[data-dragging] .viewport{cursor:grabbing;user-select:none}
+.sheet-content{position:relative;padding:var(--header-height) 0 88px}
+.alice-panel{position:absolute;inset:0 0 auto;height:129px;opacity:var(--header-alpha,0);transform:translateY(var(--header-shift,-16px));pointer-events:none}
+.alice-header{position:absolute;inset:8px 0 auto;display:flex;align-items:center;height:48px;padding:0 16px;gap:8px}
+.alice-header .sidebar{margin-right:8px}
+.alice-tools{display:flex;align-items:center;gap:16px;margin-left:auto;padding:0 6px}
+.prompt{position:absolute;right:14px;top:61px;padding:12px 16px;background:#fff;color:#000;border-radius:24px 4px 20px 24px;line-height:20px}
+.weather{position:relative;height:338px;pointer-events:none}
+.degrees{position:absolute;left:var(--gutter);top:20px;font-size:68px;font-weight:500;line-height:74px}
+.feels-like,.comfort{position:absolute;left:var(--gutter);right:var(--gutter);font-size:18px;line-height:28px;letter-spacing:-.32px}
+.feels-like{top:88px}
+.description{position:absolute;top:134px;left:var(--gutter);right:var(--gutter);font-size:24px;font-weight:500;line-height:30px;letter-spacing:-.32px}
+.sky{display:flex;align-items:center;gap:7px;height:30px}
+.report{position:relative;display:flex;align-items:center;gap:16px;padding-left:12px;width:81px;height:38px;top:-1px;font-size:14px;line-height:20px;letter-spacing:0}
+.report img{position:absolute;inset:0;z-index:-1}
+.comfort{top:234px}
+.index-line{display:flex;gap:8px;align-items:center;height:34px;white-space:nowrap}
+.index-text{color:transparent;background:linear-gradient(90deg,#262633 24.52%,#f80 79.33%);background-clip:text;-webkit-background-clip:text}
+.score-pill{display:inline-grid;place-items:center;height:34px;width:70px;color:#fff;font-size:14px;font-weight:500;letter-spacing:0;background:#ff9216;border-radius:99px}
+.score-pill span span{opacity:.6}
+.advice-preview,.advice-full{position:absolute;left:0;right:0;top:32px}
+.advice-preview{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:calc(1 - var(--more,0))}
+.advice-full{opacity:var(--more,0)}
+.art{position:absolute;inset:0 0 auto;height:134px;overflow:hidden;border-radius:44px 44px 0 0}
+.mascot{position:absolute;top:-110px;left:calc(100% - 162px);width:244px;height:244px;overflow:hidden}
+.mascot>img{position:absolute;left:-6.25px;top:31.2px;transform:scaleX(-1)}
+.eye,.mouth{position:absolute;top:172.3px;width:6.5px;height:9.1px;border-radius:1.75px;background:#262633}
+.eye:first-of-type{left:41.2px}.eye:nth-of-type(2){left:57.3px}
+.mouth{top:184.8px;left:47.7px;width:9.5px;height:7.3px;border-radius:0 0 7px 7px;background:#fff}
+.thought{position:absolute;right:126px;top:-8px;width:122px;padding:10px 16px;border-radius:26px;background:#ffffffe6;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);font-size:14px;line-height:16px;color:#000}
+.thought img{position:absolute;bottom:-2px;right:-6px}
+.chart{position:relative;opacity:var(--chart-alpha,0);transform:translateY(var(--chart-shift,24px));padding:0 24px}
+.metrics{position:relative;width:min(272px,100%);margin:0 auto 34px;padding:8px;background:#fff;border-radius:34px;box-shadow:0 12px 60px #9d9faa3d;transform:translateX(-2px)}
+.metric-heading{display:flex;align-items:center;width:100%;text-align:left;gap:12px;line-height:20px}
+.gauge{flex:0 0 52px;height:52px;display:grid;place-items:center;position:relative;font-size:22px}
+.gauge img{position:absolute;left:0;top:0}
+.gauge .progress{left:.057px;transform:rotate(90deg);transform-origin:25.943px 26px}
+.gauge b{z-index:1;font-weight:500}
+.metric-time{display:block;font-size:14px;color:var(--muted);line-height:18px}
+.chevron{flex:0 0 44px;height:44px;margin:0 4px 0 auto;display:grid;place-items:center;border-radius:50%;background:#b4b8cc1f}
+.metric-heading[aria-expanded=true] .chevron img{transform:rotate(180deg)}
+.metric-list{display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0}
+.metric-heading[aria-expanded=true]+.metric-list{grid-template-rows:1fr;visibility:visible;opacity:1}
+@media (prefers-reduced-motion:no-preference){
+ .metric-list{transition:grid-template-rows .32s ease,visibility .32s,opacity .26s}
+ .chevron img{transition:transform .32s}
+}
+.metrics dl{overflow:hidden;padding:0 8px;font-size:15px}
+.metrics dl>div{height:40px;display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
+.metrics dt{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.stem{position:absolute;top:-34px;left:calc(31.25% - .375px);height:110px;width:4.5px;background:white;transform:translateX(-50%);pointer-events:none}
+.stem img{position:absolute;top:-5px;left:50%;transform:translateX(-50%)}
+.stem img:nth-child(2){top:auto;bottom:0;left:0;transform:translateX(-100%)}
+.stem img:nth-child(3){top:auto;bottom:0;left:100%;transform:none}
+.bars,.timeline{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px}
+.bars{position:relative;height:101px;border-bottom:1px solid #b4b8cccc;align-items:end}
+.bar{position:relative;z-index:1;height:var(--h);border-radius:6px 6px 0 0;background:var(--color);transform-origin:center bottom;transform:scaleY(var(--fill,1))}
+.bar>img{position:absolute;top:4px;left:50%;transform:translateX(-50%)}
+.timeline{margin-top:10px;color:var(--muted);height:16px;font-size:12px;line-height:16px;text-align:center}
+#details{padding-top:35px;opacity:var(--more,0);transform:translateY(var(--extra-shift,22px))}
+.clothes{margin:0 32px 20px 24px;font-size:16px;line-height:22px;letter-spacing:.16px}
+.clothing-row{padding:0 20px;gap:10px}
+.clothing-row figure{position:relative;margin:0;overflow:hidden;border-radius:30px;flex:0 0 123px;height:123px;background:#fff}
+.clothing-row img{position:absolute;left:var(--crop);top:-227.22%;width:372.78%;height:810.13%;max-width:none;pointer-events:none}
+.clothing-row .thermal{left:16.03%;top:-29.27%;width:67.94%;height:158.54%}
+.clothing-row .jacket{inset:0;width:100%;height:100%}
+.clothing-row.shoes img{top:-394.94%}
+.shoe-advice{margin:28px 24px 20px 27px;color:#000;font-size:16px;line-height:22px;letter-spacing:.16px}
+.suggestions{margin:24px 17px 0;display:grid;justify-items:start;gap:8px}
+.suggestions button{padding:10px 14px;border-radius:4px 24px 24px 20px;background:#fff;color:#4b4b4b;font-size:14px;line-height:20px;text-align:left}
+.suggestions button:active{background:#f3f1fa}
+.glass{position:absolute;left:12px;right:12px;border-radius:999px;border:1px solid #fff9;box-shadow:0 7px 24px #0202250d,inset 0 -2px 5px 5px #ffffff59;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.expand{bottom:12px;height:48px;background:#ffffff03;font-weight:500;opacity:var(--expand-alpha,1)}
+.expand:active{background:#fff7}
+.bottom-fade{position:absolute;inset:auto 0 0;height:74px;border-radius:0 0 36px 36px;pointer-events:none;background:linear-gradient(transparent,#f3f3f322 34%,#f3f3f3 94%);opacity:var(--composer-alpha,0)}
+.composer{bottom:12px;height:52px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 7px;background:#ffffff75;opacity:var(--composer-alpha,0);pointer-events:none;visibility:hidden}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.composer{background:#fffffff5}}
+.weather-app[data-open] .composer{visibility:visible}
+.composer .add,.composer .send{flex:0 0 36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#0000000d}
+.composer .send{background:#7a55ff}
+.composer input{border:0;background:transparent;text-align:center;min-width:0;width:100%;padding:0 3px}
+.composer input::placeholder{color:#8e8e8e}
+.composer input[readonly]{cursor:default}
+@media (max-width:520px){
+  html:root{background:var(--browser-tint,#fff)}
+  .weather-app{width:100%}
+}
+@media (max-height:620px){.weather-app{--home-y:calc(clamp(106px,100dvh - 436px,148px) + var(--safe-top))}}
+@media (max-width:389px){
+  .weather-app{--gutter:clamp(16px,calc(20vw - 54px),24px)}
+  .description{font-size:clamp(20px,6.15vw,24px)}
+  .comfort,.feels-like{font-size:clamp(15px,4.62vw,18px)}
+  .location{gap:8px}.map-label{padding-inline:13px}
+  .thought{right:calc(50% - 69px)}
+  .mascot{left:calc(50% + 33px)}
+  .degrees{font-size:clamp(56px,17.4vw,68px)}
+}
+@media (max-width:355px){
+  .metric-heading{gap:6px}
+  .alice-header{padding:0 12px;gap:6px}.alice-header .sidebar{margin-right:2px}
+  .alice-tools{gap:10px}.score-pill{width:62px}
+  .report{margin-left:3px}.index-line{gap:6px}
+}
+</style>
+</head>
+<body>
+<main class="weather-app" aria-label="Прототип Погоды" id="weather-app">
+  <div class="home" id="home" aria-hidden="true">
+    <div class="location">
+      <img src="assets/search.svg" alt=""><span class="place">район Хамовники</span>
+      <span class="control"><img src="assets/star.svg" alt=""></span>
+      <span class="control"><img src="assets/location.svg" alt=""></span>
+      <span class="control"><img src="assets/menu.svg" alt=""></span>
+    </div>
+    <div class="map">
+      <img class="map-image" src="assets/map-moscow.png" alt="">
+      <div class="brand"><img src="assets/yandex.svg" alt=""><img src="assets/weather.svg" alt=""></div>
+      <img class="map-pin" src="assets/mapPin.svg" alt="">
+      <span class="map-label">Карта осадков</span>
+    </div>
+    <div class="feed">
+      <div class="chips">
+        <span class="chip"><img src="assets/frost.png" alt="">Очень низкая<br>температура</span>
+        <span class="chip"><img src="assets/winter.png" alt="">Какой будет<br>зима?</span>
+        <span class="chip"><img src="assets/bird.png" alt="">Очень низкая<br>температура</span>
+      </div>
+      <ul class="forecast" id="forecast"></ul>
+      <div class="ad"><img class="ad-image" src="assets/new-ad.png" alt=""><span class="ad-menu"><img src="assets/ad-menu.svg" alt=""></span></div>
+    </div>
+  </div>
+  <div class="card-underlay" id="card-underlay" aria-hidden="true" inert></div>
+  <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+  <div class="sheet-window">
+    <section class="sheet" id="sheet" aria-label="Погода и комфортность">
+      <div class="viewport" id="viewport" tabindex="-1">
+        <div class="sheet-content">
+          <div class="alice-panel" aria-hidden="true">
+            <div class="alice-header">
+              <img class="sidebar" src="assets/alice-sidebar.svg" alt="">
+              <img src="assets/alice-logo.svg" alt=""><img src="assets/alice-wordmark.svg" alt="Алиса AI">
+              <div class="alice-tools">
+                <img src="assets/alice-new.svg" alt=""><img src="assets/alice-share.svg" alt=""><img src="assets/alice-more.svg" alt="">
+              </div>
+            </div>
+            <p class="prompt">Погода в Москве</p>
+          </div>
+          <div class="weather">
+            <h1 class="degrees">18°</h1><p class="feels-like">ощущается как 20°</p>
+            <div class="description">
+              <div class="sky">Ясно <span class="report" aria-hidden="true"><img src="assets/report-gray.svg" alt=""><span>Да</span><span>Нет</span></span></div>
+              <p>Сильный дождь со снегом начнётся ночью, около 16:00</p>
+            </div>
+            <div class="comfort" id="anchor">
+              <div class="index-line"><span class="index-text">Некомфортно</span><span class="score-pill"><span>46<span>/100</span></span></span>из-за ветра</div>
+              <p class="advice-preview">и влажности. Лучше надеть утеплённую…</p>
+              <p class="advice-full" id="advice-more" aria-hidden="true">и влажности. Лучше надеть утеплённую одежду и обувь.</p>
+            </div>
+            <div class="art" aria-hidden="true"><div class="mascot"><img src="assets/mascot.svg" alt=""><span class="eye"></span><span class="eye"></span><span class="mouth"></span></div></div>
+            <div class="thought">Высоко сижу,<br>далеко гляжу<img src="assets/thought.svg" alt=""></div>
+          </div>
+          <section class="chart" id="chart" aria-label="Индекс комфортности по часам" aria-hidden="true" inert>
+            <div class="metrics">
+              <button type="button" class="metric-heading" aria-expanded="false" aria-controls="metric-list">
+                <span class="gauge"><img src="assets/track.svg" alt=""><img class="progress" src="assets/progress.svg" alt=""><b>46</b></span>
+                <span><span class="metric-time">Сейчас · 7:21</span>Некомфортно</span>
+                <span class="chevron"><img src="assets/chevron.svg" alt=""></span>
+              </button>
+              <div class="metric-list" id="metric-list">
+                <dl>
+                  <div><dt><img src="assets/temp.svg" alt="">Ощущается</dt><dd>20°</dd></div>
+                  <div><dt><img src="assets/wind.svg" alt="">Ветер</dt><dd>слабый</dd></div>
+                  <div><dt><img src="assets/umbrella.svg" alt="">Осадки</dt><dd>нет</dd></div>
+                  <div><dt><img src="assets/uv.svg" alt="">УФ-индекс</dt><dd>0, безопасно</dd></div>
+                </dl>
+              </div>
+            </div>
+            <div class="bars" id="bars" aria-hidden="true"></div>
+            <div class="timeline" aria-hidden="true"><span style="grid-column:1">0</span><span style="grid-column:7">6</span><span style="grid-column:13">12</span><span style="grid-column:19">18</span><span style="grid-column:24">23</span></div>
+          </section>
+          <div id="details" inert aria-hidden="true">
+            <p class="clothes">Лучше надеть утеплённую куртку, либо пальто, а под ним тёплый свитер или толстовку и шапку. Ветер слабый, поэтому шарф можно взять по ощущениям.</p>
+            <div class="clothing-row" aria-label="Верхняя одежда">
+              <figure><img class="thermal" src="assets/thermal.png" alt="Термобельё"></figure>
+              <figure style="--crop:-135.64%"><img src="assets/clothes.png" alt="Тёплый свитер"></figure>
+              <figure><img class="jacket" src="assets/jacket.png" alt="Утеплённая куртка"></figure>
+            </div>
+            <p class="shoe-advice">Обувь лучше закрытую, устойчивую к влаге — влажность высокая.</p>
+            <div class="clothing-row shoes" aria-label="Обувь и аксессуары">
+              <figure style="--crop:-25.32%"><img src="assets/clothes.png" alt="Ботинки"></figure>
+              <figure style="--crop:-136.7%"><img src="assets/clothes.png" alt="Варежки"></figure>
+            </div>
+            <div class="suggestions" aria-label="Подсказки"><button type="button">Что такое индекс комфортности?</button><button type="button">Как одеть ребенка?</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-fade" aria-hidden="true"></div>
+      <button class="glass expand" id="expand" type="button" aria-controls="viewport" aria-expanded="false">Развернуть</button>
+      <div class="glass composer" id="composer" aria-label="Поле вопроса" inert><span class="add" aria-hidden="true"><img src="assets/plus.svg" alt=""></span><input id="question" placeholder="Спросите о чём угодно" aria-label="Вопрос" readonly tabindex="-1"><span class="send" aria-hidden="true"><img src="assets/send.svg" alt=""></span></div>
+    </section>
+  </div>
+</main>
+<script>
+const app = document.querySelector('#weather-app');
+const sheet = document.querySelector('#sheet');
+const viewport = document.querySelector('#viewport');
+const locationHeader = document.querySelector('.location');
+const feed = document.querySelector('.feed');
+const expand = document.querySelector('#expand');
+const chart = document.querySelector('#chart');
+const details = document.querySelector('#details');
+const composer = document.querySelector('#composer');
+const adviceMore = document.querySelector('#advice-more');
+const question = document.querySelector('#question');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const appStyle = getComputedStyle(app);
+const cardHeight = Number.parseFloat(appStyle.getPropertyValue('--card-height'));
+const panel = sheet.querySelector('.alice-panel');
+const metricHeading = chart.querySelector('.metric-heading');
+const advicePreview = sheet.querySelector('.advice-preview');
+
+// Leave an inert copy of the original card underneath the scrim during a swipe.
+const previewWeather = sheet.querySelector('.weather').cloneNode(true);
+previewWeather.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+const previewButton = expand.cloneNode(true);
+previewButton.removeAttribute('id');
+previewButton.removeAttribute('aria-controls');
+document.querySelector('#card-underlay').append(previewWeather, previewButton);
+
+metricHeading.addEventListener('click', () => {
+  if (state !== 'open') return;
+  const expanded = metricHeading.getAttribute('aria-expanded') === 'true';
+  metricHeading.setAttribute('aria-expanded', String(!expanded));
+});
+const bars = document.querySelector('#bars');
+const heights = [100,100,100,80,70,60,50,40,40,50,50,60,50,60,60,60,40,40,90,90,100,100,100,100];
+const orange = new Set([7,8,16,17]);
+for (const [hour, height] of heights.entries()) {
+  const bar = document.createElement('span');
+  bar.className = 'bar';
+  bar.style.setProperty('--h', `${height}%`);
+  bar.style.setProperty('--color', hour < 7 ? '#ffffffb3' : hour >= 18 ? '#4dcb5d' : orange.has(hour) ? '#fb983e' : '#ffdb4d');
+  if (hour === 7) bar.innerHTML = '<img src="assets/chartDot.svg" alt="">';
+  bars.append(bar);
+}
+bars.insertAdjacentHTML('beforeend', '<span class="stem"><img src="assets/stemTop.svg" alt=""><img src="assets/stemLeft.svg" alt=""><img src="assets/stemRight.svg" alt=""></span>');
+const sunny = '<span class="hour-icon"><img src="assets/sun.svg" alt="Ясно"></span>';
+const rainy = '<span><span class="hour-icon"><img class="rain-cloud" src="assets/cloud.svg" alt="Дождь"><span class="drops"><img src="assets/drop.svg" alt=""><img src="assets/drop2.svg" alt=""><img src="assets/drop.svg" alt=""><img src="assets/drop3.svg" alt=""></span></span><span class="rain-percent">20%</span></span>';
+const sunset = '<img src="assets/sunset.svg" alt="Закат">';
+const hours = ['13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','20:16','21:00','22:00','23:00','00:00'];
+for (const [offset, degree] of [22,22,22,18,18,17,17,15,14,14,12,12,12].entries()) {
+  const hour = document.createElement('li');
+  const rain = offset === 3 || offset === 4;
+  hour.classList.toggle('rain', rain);
+  hour.innerHTML = `<span>${hours[offset]}</span>${rain ? rainy : offset === 8 ? sunset : sunny}<strong>+${degree}°</strong>`;
+  document.querySelector('#forecast').append(hour);
+}
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const mix = (from, to, progress) => from + (to - from) * progress;
+const ease = t => 1 - (1 - t) ** 3;
+const phase = (value, start, end) => {
+  const t = clamp((value - start) / (end - start), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+let state = 'closed';
+let gesture = null;
+let edgeTouch = null;
+let pull = 0;
+let backdropStrength = 1;
+let glideFrame = 0;
+let settleFrame = null;
+let lastDrag = -Infinity;
+let wheel = {last: -Infinity, edge: 0, distance: 0, timer: 0};
+
+function layout() {
+  const height = app.clientHeight;
+  const top = feed.offsetTop - cardHeight;
+  const safeTop = Math.max(0, locationHeader.offsetTop - 10);
+  const openTop = safeTop + 9;
+  // Give space back to the content when Safari's toolbars reduce the viewport.
+  const gap = Math.max(parseFloat(appStyle.getPropertyValue('--safe-bottom')) || 0,
+    clamp(height - openTop - 709, 12, 67));
+  return {top, openTop, openHeight:height - openTop - gap};
+}
+// Safari samples the root background above the layout viewport.
+function tintBrowser(strength) {
+  const gray = Math.round(255 - 153 * strength);
+  document.documentElement.style.setProperty('--browser-tint', `rgb(${gray},${gray},${gray})`);
+}
+
+function setPull(value, strength = Math.max(0, 1 - Math.abs(value) / 480)) {
+  pull = value;
+  backdropStrength = strength;
+  sheet.style.transform = value ? `translate3d(0,${value}px,0)` : '';
+  app.style.setProperty('--backdrop-strength', String(strength));
+  tintBrowser(state === 'closed' ? 0 : strength);
+}
+
+function positionSheet(progress, size) {
+  const pageTop = Math.max(0, window.scrollY);
+  const top = mix(size.top, pageTop + size.openTop, progress);
+  app.style.setProperty('--page-offset', `${pageTop}px`);
+  app.style.setProperty('--sheet-top', `${top}px`);
+  app.style.setProperty('--sheet-height', `${mix(cardHeight, size.openHeight, progress)}px`);
+}
+
+function render(progress, size) {
+  positionSheet(progress, size);
+  tintBrowser(progress);
+  const chartProgress = phase(progress, .38, .94);
+  // Grow the space above the forecast in lockstep with the moving edge.
+  const vars = {
+    '--morph': progress,
+    '--header-height': `${129 * progress}px`,
+    '--header-alpha': phase(progress, .62, .96),
+    '--header-shift': `${-24 * (1 - progress)}px`,
+    '--chart-alpha': chartProgress,
+    '--chart-shift': `${24 * (1 - chartProgress)}px`,
+    '--fill': mix(.48, 1, chartProgress),
+    '--more': phase(progress, .25, .66),
+    '--extra-shift': `${22 * (1 - chartProgress)}px`,
+    '--expand-alpha': 1 - phase(progress, 0, .32),
+    '--composer-alpha': phase(progress, .55, .98),
+  };
+  for (const [property, value] of Object.entries(vars)) app.style.setProperty(property, value);
+}
+function animate(duration, update, finish) {
+  if (reduceMotion.matches || duration === 0) {
+    update(1);
+    finish?.();
+    return null;
+  }
+  let start;
+  let frame = requestAnimationFrame(function tick(time) {
+    start ??= time;
+    const progress = clamp((time - start) / duration, 0, 1);
+    update(progress);
+    if (progress === 1) finish?.();
+    else frame = requestAnimationFrame(tick);
+  });
+  return () => cancelAnimationFrame(frame);
+}
+
+function exposeOpen(isOpen) {
+  app.toggleAttribute('data-open', isOpen);
+  document.querySelector('meta[name="theme-color"]').content = isOpen ? '#666666' : '#ffffff';
+  expand.setAttribute('aria-expanded', String(isOpen));
+  expand.inert = isOpen;
+  details.inert = !isOpen;
+  details.setAttribute('aria-hidden', String(!isOpen));
+  chart.setAttribute('aria-hidden', String(!isOpen));
+  chart.inert = !isOpen;
+  panel.setAttribute('aria-hidden', String(!isOpen));
+  advicePreview.setAttribute('aria-hidden', String(isOpen));
+  adviceMore.setAttribute('aria-hidden', String(!isOpen));
+  composer.inert = !isOpen;
+  if (isOpen) {
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+  } else {
+    viewport.scrollTop = 0;
+    metricHeading.setAttribute('aria-expanded', 'false');
+    sheet.removeAttribute('role');
+    sheet.removeAttribute('aria-modal');
+  }
+}
+
+function openSheet() {
+  if (state !== 'closed') return;
+  state = 'opening';
+  exposeOpen(true);
+  viewport.focus({preventScroll:true});
+  const size = layout();
+  animate(560, t => render(ease(t), size), () => {
+    render(1, layout());
+    state = 'open';
+  });
+}
+
+function closeSheet(direction = 1) {
+  if (state !== 'open') return;
+  state = 'closing';
+  gesture = null;
+  edgeTouch = null;
+  cancelAnimationFrame(glideFrame);
+  settleFrame?.();
+  settleFrame = null;
+  clearTimeout(wheel.timer);
+  wheel = {last:-Infinity, edge:0, distance:0, timer:0};
+  const offsetFrom = pull;
+  const top = sheet.offsetTop - window.scrollY;
+  const offsetTo = direction > 0 ? app.clientHeight - top + 4 : -top - sheet.clientHeight - 4;
+  const backdropFrom = backdropStrength;
+  const flightDuration = 320;
+  const fadeDuration = 430;
+  app.removeAttribute('data-dragging');
+  animate(fadeDuration, t => {
+    const flight = Math.min(1, t * fadeDuration / flightDuration);
+    const offset = mix(offsetFrom, offsetTo, flight * (.55 + .45 * flight));
+    const strength = mix(backdropFrom, 0, phase(t, .08, 1));
+    setPull(offset, strength);
+  }, () => {
+    state = 'closed';
+    exposeOpen(false);
+    setPull(0);
+    render(0, layout());
+    expand.focus({preventScroll:true});
+  });
+}
+
+function maxScroll() {
+  return Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+}
+
+function scrollEdge() {
+  if (viewport.scrollTop <= 1) return 1;
+  if (viewport.scrollTop >= maxScroll() - 1) return -1;
+  return 0;
+}
+
+function shouldDismiss(distance, velocity) {
+  const magnitude = Math.abs(distance);
+  return magnitude >= 88 || (magnitude >= 35 && velocity * Math.sign(distance) > .65);
+}
+
+function stretch(distance) {
+  // The sheet follows the finger at first, then gains resistance near the limit.
+  setPull(reduceMotion.matches ? 0 : Math.sign(distance) * 112 * (1 - Math.exp(-Math.abs(distance) / 160)));
+}
+
+function springBack() {
+  const from = pull;
+  if (Math.abs(from) < .1) return;
+  settleFrame?.();
+  settleFrame = animate(340, t => setPull(from * (1 + 8 * t) * Math.exp(-10 * t) * (1 - t)), () => {
+    settleFrame = null;
+    setPull(0);
+  }) || null;
+}
+
+function coast(velocity) {
+  if (reduceMotion.matches || Math.abs(velocity) < .09) return;
+  let previous = performance.now();
+  let position = viewport.scrollTop;
+  const limit = maxScroll();
+  glideFrame = requestAnimationFrame(function tick(time) {
+    const elapsed = Math.min(30, time - previous);
+    previous = time;
+    position = clamp(position - velocity * elapsed, 0, limit);
+    viewport.scrollTop = position;
+    velocity *= Math.exp(-elapsed / 115);
+    if (position > 0 && position < limit && Math.abs(velocity) > .035) glideFrame = requestAnimationFrame(tick);
+  });
+}
+
+expand.addEventListener('click', openSheet);
+document.querySelector('#backdrop').addEventListener('click', () => closeSheet());
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && state === 'open') {
+    event.preventDefault();
+    closeSheet();
+  }
+});
+document.querySelectorAll('.suggestions button').forEach(button => button.addEventListener('click', () => {
+  question.value = button.textContent;
+}));
+
+sheet.addEventListener('pointerdown', event => {
+  if (state !== 'open' || event.pointerType !== 'mouse' || !event.isPrimary || event.button !== 0) return;
+  cancelAnimationFrame(glideFrame);
+  settleFrame?.();
+  settleFrame = null;
+  setPull(0);
+  gesture = {id:event.pointerId, x:event.clientX, startY:event.clientY, y:event.clientY, position:viewport.scrollTop,
+    time:performance.now(), velocity:0, overpull:0, active:false};
+});
+window.addEventListener('pointermove', event => {
+  if (!gesture || event.pointerId !== gesture.id || state !== 'open') return;
+  const movement = event.clientY - gesture.startY;
+  if (!gesture.active) {
+    const cross = Math.abs(event.clientX - gesture.x);
+    if (Math.abs(movement) < 6 && cross < 6) return;
+    if (cross > Math.abs(movement)) {
+      gesture = null;
+      return;
+    }
+    gesture.active = true;
+    viewport.setPointerCapture(event.pointerId);
+    app.setAttribute('data-dragging', '');
+  }
+  if (event.cancelable) event.preventDefault();
+  const now = performance.now();
+  const delta = event.clientY - gesture.y;
+  const sample = delta / Math.max(8, now - gesture.time);
+  gesture.velocity = mix(gesture.velocity, sample, .72);
+  gesture.time = now;
+  gesture.y = event.clientY;
+  const requested = gesture.position - movement;
+  const scroll = clamp(requested, 0, maxScroll());
+  viewport.scrollTop = scroll;
+  gesture.overpull = scroll - requested;
+  stretch(gesture.overpull);
+}, {passive:false});
+
+function endDrag(event) {
+  if (!gesture || event.pointerId !== gesture.id) return;
+  const drag = gesture;
+  gesture = null;
+  if (!drag.active) return;
+  lastDrag = performance.now();
+  app.removeAttribute('data-dragging');
+  const over = Math.abs(drag.overpull);
+  const direction = Math.sign(drag.overpull);
+  const velocity = performance.now() - drag.time > 90 ? 0 : drag.velocity;
+  if (event.type === 'pointerup' && shouldDismiss(drag.overpull, velocity)) {
+    closeSheet(direction);
+    return;
+  }
+  springBack();
+  if (event.type === 'pointerup' && over < 2) coast(velocity);
+}
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+viewport.addEventListener('click', event => {
+  if (performance.now() - lastDrag > 250) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+
+viewport.addEventListener('touchstart', event => {
+  if (edgeTouch?.active) springBack();
+  edgeTouch = null;
+  if (state !== 'open' || event.touches.length !== 1) return;
+  cancelAnimationFrame(glideFrame);
+  const edge = scrollEdge();
+  if (!edge) return;
+  const touch = event.touches[0];
+  edgeTouch = {id:touch.identifier, edge, x:touch.clientX, startY:touch.clientY, y:touch.clientY,
+    time:performance.now(), velocity:0, overpull:0, active:false};
+}, {passive:true});
+
+viewport.addEventListener('touchmove', event => {
+  const drag = edgeTouch;
+  if (!drag || state !== 'open' || event.touches.length !== 1) return;
+  const touch = event.touches[0];
+  if (touch.identifier !== drag.id) return;
+  const distance = touch.clientY - drag.startY;
+  if (!drag.active) {
+    const horizontal = Math.abs(touch.clientX - drag.x);
+    if (Math.max(horizontal, Math.abs(distance)) < 3) return;
+    // Let the browser own the entire scroll unless this gesture starts on an edge and pulls outward.
+    if (horizontal >= Math.abs(distance) || Math.sign(distance) !== drag.edge || !event.cancelable) {
+      edgeTouch = null;
+      return;
+    }
+    settleFrame?.();
+    settleFrame = null;
+    drag.active = true;
+  }
+  if (event.cancelable) event.preventDefault();
+  const now = performance.now();
+  const velocity = (touch.clientY - drag.y) / Math.max(8, now - drag.time);
+  drag.velocity = mix(drag.velocity, velocity, .72);
+  drag.time = now;
+  drag.y = touch.clientY;
+  drag.overpull = Math.sign(distance) === drag.edge ? distance : 0;
+  stretch(drag.overpull);
+}, {passive:false});
+
+function endTouch(event) {
+  const drag = edgeTouch;
+  if (!drag || (event.type === 'touchend' && !Array.from(event.changedTouches).some(touch => touch.identifier === drag.id))) return;
+  edgeTouch = null;
+  if (!drag.active) return;
+  const velocity = performance.now() - drag.time > 90 ? 0 : drag.velocity;
+  if (event.type === 'touchend' && shouldDismiss(drag.overpull, velocity)) closeSheet(drag.edge);
+  else springBack();
+}
+viewport.addEventListener('touchend', endTouch, {passive:true});
+viewport.addEventListener('touchcancel', endTouch, {passive:true});
+
+viewport.addEventListener('wheel', event => {
+  if (state !== 'open' || gesture || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+  cancelAnimationFrame(glideFrame);
+  const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1);
+  const direction = -Math.sign(delta);
+  const atEdge = direction !== 0 && direction === scrollEdge();
+  const now = performance.now();
+  if (now - wheel.last > 140) {
+    wheel.edge = atEdge ? direction : 0;
+    wheel.distance = 0;
+  }
+  wheel.last = now;
+  if (!atEdge || direction !== wheel.edge) {
+    wheel.edge = 0;
+    if (wheel.distance) {
+      clearTimeout(wheel.timer);
+      wheel.distance = 0;
+      springBack();
+    }
+    return;
+  }
+  event.preventDefault();
+  settleFrame?.();
+  settleFrame = null;
+  wheel.distance += Math.min(Math.abs(delta), 64);
+  stretch(wheel.distance * direction);
+  clearTimeout(wheel.timer);
+  wheel.timer = setTimeout(() => {
+    wheel.distance = 0;
+    springBack();
+  }, 145);
+  if (wheel.distance >= 108) closeSheet(direction);
+}, {passive:false});
+
+new ResizeObserver(() => {
+  if (state === 'closed') render(0, layout());
+  if (state === 'open') positionSheet(1, layout());
+}).observe(app);
+window.addEventListener('scroll', () => {
+  if (state === 'open') positionSheet(1, layout());
+}, {passive:true});
+render(0, layout());
+</script>
+</body>
+</html>
