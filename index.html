@@ -45,9 +45,11 @@ img{display:block;-webkit-user-drag:none}
 .chips,.forecast,.clothing-row{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
 .chips{gap:6px;padding:16px 16px 0}
 .chip{display:flex;flex:none;align-items:center;gap:8px;padding:4px 20px 4px 4px;background:var(--surface);border-radius:100px;color:#000;font-size:14px;line-height:18px;white-space:nowrap}
-.chip:first-child{background:linear-gradient(90deg,#ffe7e6 14%,#f3f3f3 68%)}
+.chip-alert{background:linear-gradient(90deg,#fff1c2 13.942%,var(--surface) 68.269%)}
+.chip-alert-icon{position:relative;width:44px;height:44px;border-radius:50%;background:#ffd91c}
+.chip-alert-icon img{position:absolute;left:19.4px;top:11.81px}
 .chip:last-child{padding-right:16px}
-.chip img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.chip>img{width:44px;height:44px;border-radius:50%;object-fit:cover}
 .forecast{gap:24px;height:122px;padding:16px 20px;list-style:none;margin:8px 0 0;position:relative;left:-1px}
 .forecast li{display:flex;flex-direction:column;flex:0 0 44px;align-items:center;gap:8px;line-height:20px;white-space:nowrap}
 .forecast li.rain{gap:1px}
@@ -331,7 +333,7 @@ img{display:block;-webkit-user-drag:none}
     </div>
     <div class="feed">
       <div class="chips">
-        <span class="chip"><img src="assets/frost.png" alt="">Очень низкая<br>температура</span>
+        <span class="chip chip-alert"><span class="chip-alert-icon"><img src="assets/temperature-alert.svg" alt=""></span>Очень низкая<br>температура</span>
         <span class="chip"><img src="assets/winter.png" alt="">Какой будет<br>зима?</span>
         <span class="chip"><img src="assets/bird.png" alt="">Очень низкая<br>температура</span>
       </div>
