@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>Погода · Шторка комфортности</title>
+<title>Погода · Прогноз с Алисой</title>
 <style>
 @font-face{font-family:YS;src:url('assets/text-regular.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:YS;src:url('assets/text-medium.woff2') format('woff2');font-weight:500 700;font-display:swap}
-:root{color:#262633;font:16px/1.375 YS,Arial,sans-serif;background:#fff;--muted:#85889e;--page-scroll-length:0px;-webkit-font-smoothing:antialiased}
+:root{color:#262633;font:16px/1.375 YS,Arial,sans-serif;background:#fff;--muted:#85889e;-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
 html{overscroll-behavior:none}
-body{display:grid;justify-items:center;align-content:start;margin:0;min-height:calc(100vh + var(--page-scroll-length));min-height:calc(100lvh + var(--page-scroll-length))}
-@media (hover:none) and (pointer:coarse){:root{--page-scroll-length:96px}}
+html.sheet-open{overflow:hidden}
+body{display:grid;grid-template-columns:100%;justify-items:center;align-content:start;margin:0;min-height:100lvh}
 p,h1,dl,dd{margin:0}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer}
@@ -28,8 +28,7 @@ img{display:block;-webkit-user-drag:none}
   position:relative;isolation:isolate;width:min(390px,100%);height:100vh;height:100dvh;
   background:#fff;-webkit-tap-highlight-color:transparent;
 }
-.home,.backdrop{position:absolute;inset:0 0 auto;height:calc(100vh + var(--page-scroll-length));height:calc(100lvh + var(--page-scroll-length))}
-.home{overflow:hidden}
+.home{position:absolute;inset:0 0 auto;padding-top:calc(var(--home-y) + var(--card-height));overflow:hidden}
 .location{
   position:absolute;z-index:1;top:calc(10px + var(--safe-top));left:0;right:0;height:48px;
   display:flex;align-items:center;gap:12px;padding:0 12px 8px 16px;font-weight:500;
@@ -42,7 +41,7 @@ img{display:block;-webkit-user-drag:none}
 .brand{position:absolute;top:88px;left:10px;display:flex;gap:2px;padding:4px;background:#fff;border-radius:22px}
 .map-pin{position:absolute;top:56px;left:50%;transform:translateX(-50%)}
 .map-label{position:absolute;right:12px;top:84px;padding:11px 16px;background:#fff;border-radius:20px;font:500 14px/18px YS,Arial,sans-serif;box-shadow:0 4px 10px #939cb033}
-.feed{position:absolute;inset:calc(var(--home-y) + var(--card-height)) 0 0;background:#fff;overflow:hidden}
+.feed{position:relative;background:#fff;overflow:hidden}
 .chips,.forecast,.clothing-row{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
 .chips{gap:6px;padding:16px 16px 0}
 .chip{display:flex;flex:none;align-items:center;gap:8px;padding:4px 20px 4px 4px;background:var(--surface);border-radius:100px;color:#000;font-size:14px;line-height:18px;white-space:nowrap}
@@ -57,16 +56,68 @@ img{display:block;-webkit-user-drag:none}
 .drops{position:absolute;top:23px;left:5px;display:flex;gap:1px}
 .rain-percent{display:block;color:#77acf4;font-size:12px;line-height:14px;text-align:center}
 .forecast strong{font-weight:500;line-height:22px}
-.ad{position:relative;margin:7.25px 16px 0;aspect-ratio:4/3;border-radius:20px;overflow:hidden;box-shadow:0 4px 10px #939cb033}
+.ad{position:relative;margin:7.25px 16px 0;border-radius:20px;overflow:hidden;box-shadow:0 4px 10px #939cb033;background:#fff}
+.ad-media{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:20px}
 .ad-image{position:absolute;top:0;left:-2.793%;width:107.821%;height:107.635%;object-fit:cover}
 .ad-menu{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#0003;-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
-.backdrop{z-index:2;background:#000;opacity:calc(var(--morph) * .6 * var(--backdrop-strength,1));pointer-events:none}
-.weather-app[data-open] .backdrop{pointer-events:auto;touch-action:none}
+.ad-title{padding:12px 16px 10px;font-weight:700;font-size:22px;line-height:26px;-webkit-text-stroke:.35px}
+.ad-meta{display:flex;align-items:center;gap:8px;padding:0 16px;font-weight:500;line-height:20px}
+.ad-brand{display:grid;place-items:center;width:16px;height:16px;background:#07f;border-radius:4px;overflow:hidden}
+.ad-brand img{width:14px;height:14px}
+.ad-meta span:last-child{margin-left:4px;color:#b3b8cc;font-weight:400}
+.ad-action{position:relative;overflow:hidden;display:grid;place-items:center;height:48px;padding-left:6px;margin:12px;border-radius:16px;background:#b4b8cc42;font-weight:500;line-height:20px}
+@media (prefers-reduced-motion:no-preference){
+  .ad-action::after{content:"";position:absolute;top:0;bottom:0;width:68px;background:linear-gradient(90deg,transparent,#fffc,transparent);animation:ad-shimmer 5s ease-in-out infinite}
+  @keyframes ad-shimmer{0%{left:-68px}25%,100%{left:100%}}
+}
+.feed-lower{margin-top:16.25px;background:#f7f8fa;padding-bottom:calc(8px + var(--safe-bottom,0px))}
+.conditions{
+  display:flex;gap:8px;height:160px;padding:12px 16px;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;overscroll-behavior-x:contain;border-radius:0 0 24px 24px;background:#fff;
+}
+.conditions::-webkit-scrollbar{display:none}
+.condition{
+  flex:none;display:flex;flex-direction:column;align-items:flex-start;width:166px;padding:14px 16px;
+  text-align:left;font-weight:500;line-height:20px;box-shadow:0 4px 10px #939cb033;border-radius:20px;background:#fff;
+}
+.condition-note{width:128px;color:var(--muted);font-size:14px;font-weight:400;line-height:18px}
+.condition-dial{position:relative;width:48px;height:42px;padding-top:11px;margin:1px 0 9px -2px;text-align:center;font-size:20px;line-height:28px}
+.condition-dial img,.condition-moon img{position:absolute}
+.condition-arcs{position:absolute;top:.208px;left:-.041px;width:48.082px;height:48.082px;transform:rotate(135deg)}
+.condition-pressure{font-size:16px;padding-left:1px}
+.condition-moon{
+  position:relative;width:32px;height:32px;margin:5px 0 15px 6px;background:#e4e6ed;
+  -webkit-mask:url("assets/feed-imgWaningGibbous.svg") no-repeat center;mask:url("assets/feed-imgWaningGibbous.svg") no-repeat center;
+}
+.condition-moon img{left:-14.324px;top:-9.43px}
+.daily{margin-top:8px;border-radius:24px;background:#fff;padding:20px;line-height:20px}
+.daily>p{max-width:313px;color:#000}
+#days-open{display:block;color:#000;margin-top:10px;padding:10px 16px;border-radius:32px;background:#f3f3f3}
+#uv-open:active,#days-open:active{background:#eceef4}
+.daily-list{display:grid;gap:4px;list-style:none;padding:0;margin:12px 0}
+.daily-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 48px 36px 36px;gap:12px;align-items:center;height:60px}
+.daily-row+.daily-row::before{content:"";position:absolute;top:-3px;left:0;right:0;height:1px;background:url("assets/feed-imgLine28.svg") center/100% 1px no-repeat}
+.daily-date{display:block;font-size:14px;line-height:18px;color:var(--muted);margin-bottom:2px}
+.daily-date.weekend{color:#ee6044}
+.daily-high,.daily-low{text-align:center}
+.daily-low{color:var(--muted)}
+.daily-weather{display:flex;flex-direction:column;align-items:center;color:#5896eb;font-weight:500;font-size:12px;line-height:14px;white-space:nowrap}
+.daily-month{display:flex;gap:8px;align-items:center;justify-content:center;height:48px;padding-left:4px;background:#b4b8cc1f;border-radius:32px;font-weight:500}
+.forecast-icon{position:relative;display:block;flex:none;width:32px;height:32px}
+.forecast-icon img{position:absolute}
+.forecast-icon-sun img{left:-3px;top:-3px;transform:scale(.666667)}
+.forecast-icon-cloud{transform:translateY(3px)}
+.forecast-icon-rain img:nth-child(2){left:9.93px;top:23.03px}
+.forecast-icon-rain img:nth-child(3){left:16.32px;top:23.03px}
+.forecast-icon-snow img:nth-child(3){left:8.33px;top:23.03px}
+.forecast-icon-snow img:nth-child(4){left:16.64px;top:23.03px}
+.backdrop{position:absolute;inset:var(--page-offset,0px) 0 auto;height:100%;z-index:2;background:#000;opacity:calc(var(--morph) * .6 * var(--backdrop-strength,1));pointer-events:none}
+.weather-app[data-open] .backdrop{pointer-events:auto;touch-action:none;inset:0 0 auto;height:calc(100% + var(--page-offset,0px) + var(--toolbar-bleed,0px))}
 .sheet-window{
-  position:absolute;z-index:3;inset:0 0 calc(-1 * var(--page-scroll-length));
+  position:absolute;z-index:3;inset:0 0 auto;height:max(100%,calc(var(--home-y) + var(--card-height)));
   pointer-events:none;overflow:hidden;overflow:clip;
 }
-.weather-app[data-open] .sheet-window{bottom:calc(-1 * var(--page-offset,0px))}
+.weather-app[data-open] .sheet-window{height:calc(100% + var(--page-offset,0px) + var(--toolbar-bleed,0px))}
 .sheet,.card-underlay{position:absolute;left:0;right:0;isolation:isolate;border-radius:var(--corners);background:var(--surface)}
 .sheet{top:var(--sheet-top);height:var(--sheet-height);pointer-events:auto}
 .card-underlay{
@@ -168,6 +219,79 @@ img{display:block;-webkit-user-drag:none}
 .composer input{border:0;background:transparent;text-align:center;min-width:0;width:100%;padding:0 3px}
 .composer input::placeholder{color:#8e8e8e}
 .composer input[readonly]{cursor:default}
+.chat-header,.chat-content,.chat-footer,.uv-widget,.days-carousel{display:none}
+/* Safari draws the page behind its translucent bars, outside the dynamic viewport. */
+@media (hover:none) and (pointer:coarse){
+  .weather-app[data-topic]{--toolbar-bleed:150px}
+}
+[data-topic] .sheet{background:#fff;border-radius:32px 32px 0 0;--chat-bottom:max(24px,var(--safe-bottom))}
+[data-topic] .sheet::after{content:"";position:absolute;top:100%;left:0;right:0;height:var(--toolbar-bleed,0px);background:white}
+[data-topic] .sheet-content,[data-topic] .glass,[data-topic] .bottom-fade{display:none}
+[data-topic] .viewport{inset:58px 0 calc(108px + var(--chat-bottom));padding:0;border-radius:0}
+[data-topic] .chat-header{
+  display:flex;align-items:center;padding:8px 22px 2px 16px;height:58px;gap:6px;color:#000e;
+  font-size:18px;font-weight:500;line-height:22px;letter-spacing:.18px;touch-action:none;user-select:none;
+}
+#alice-close{margin-right:10px;border-radius:50%}
+#alice-close:active{background:#f2f2f2}
+.chat-logo{width:18px;height:18px;margin-left:1px}
+.chat-actions{margin-left:auto;display:flex;gap:16px}
+[data-topic] .chat-footer{
+  position:absolute;display:block;inset:auto 0 0;padding:8px 8px var(--chat-bottom);background:white;touch-action:none;
+}
+.chat-footer::before{content:"";position:absolute;inset:-16px 0 100%;background:linear-gradient(transparent,white);pointer-events:none}
+.chat-input{padding:16px 10px 10px;background:#f2f2f2;border-radius:24px;color:#0006;line-height:22px}
+.chat-input p{margin-left:6px}
+.chat-commands{margin-top:16px;display:flex;gap:8px;align-items:center}
+.chat-commands>img:first-child{margin-inline:8px}
+.chat-commands>img:last-child{margin-left:auto}
+.chat-chip{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#0000000d;border-radius:20px;font-size:14px;line-height:18px;color:#000e}
+.chat-chip img:last-child{margin-left:-2px}
+[data-topic] .chat-content{display:flow-root}
+.alice-answer{margin:8px 22px 28px;color:#19191c;line-height:23px;white-space:pre-line;text-wrap:pretty}
+.alice-answer[data-typing]::after{content:"";display:inline-block;width:8px;height:8px;margin-left:4px;vertical-align:2px;border-radius:50%;background:#7a55ff;animation:blink .7s ease-in-out infinite alternate}
+@keyframes blink{to{opacity:.32;transform:scale(.75)}}
+
+[data-topic="uv"] .uv-widget{
+  /* Keep the hourly chart visible when Safari's address bar is expanded. */
+  --fit:clamp(0px,calc(750px + var(--chat-bottom) - var(--sheet-height)),88px);
+  display:block;margin:0 8px;text-align:center;
+}
+.uv-now{height:calc(346px - var(--fit));padding-top:calc(29px - .15 * var(--fit));border-radius:24px 24px 32px 32px;background:linear-gradient(#eefff0 18%,#abffb6)}
+.uv-hero{margin:0 auto calc(19px - .1 * var(--fit));height:calc(190px - .75 * var(--fit))}
+.uv-title,.uv-hint strong,.uv-accessories{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500}
+.uv-title{font-size:24px;line-height:28px;margin-bottom:8px}
+.uv-number{width:26px;height:26px;background:url("assets/uv-disc.svg") center/contain no-repeat;color:#fff;font-size:18px;line-height:26px}
+.uv-hint{position:relative;margin:-35px 8px 0;border-radius:28px;height:120px;padding:16px 4px 0;background:#fff7d8}
+.uv-now p,.uv-hint p{line-height:20px}
+.uv-hint strong{font-size:20px;line-height:24px;margin-bottom:4px}
+.uv-accessories{margin-top:10px}
+.uv-chart{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;padding:0 12px 24px}
+.uv-hour{position:relative;color:var(--muted);font-size:13px;line-height:16px}
+.uv-hour:first-child{color:#262633;font-weight:500}
+.uv-bar{position:relative;display:flex;justify-content:center;align-items:end;height:82px;margin-bottom:12px;padding-bottom:8px;color:#262633;font-size:16px;font-weight:500;line-height:20px;isolation:isolate}
+.uv-bar::before{content:"";position:absolute;bottom:0;left:0;right:0;height:var(--value);background:var(--bar);border-radius:4px 4px 0 0;z-index:-1}
+.uv-hour:nth-child(2)::before{content:"";position:absolute;top:0;left:0;right:0;height:42px;background:linear-gradient(#fff7d8,#fcd94f);-webkit-mask:url("assets/uv-join.svg") center/100% 100% no-repeat;mask:url("assets/uv-join.svg") center/100% 100% no-repeat}
+[data-topic="days"] .days-carousel{
+  display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scroll-padding-inline:22px;scrollbar-width:none;
+  margin:9px 0 0;padding:18px 22px 16px;list-style:none;overscroll-behavior-x:contain;outline-offset:-3px;
+}
+.days-carousel::-webkit-scrollbar{display:none}
+.day-slide{flex:0 0 94px;scroll-snap-align:start;color:#777;font-size:13px;line-height:16px}
+.day-slide .forecast-icon{margin:3px 0 3px -4px;transform:scale(.7)}
+.day-slide strong{display:block;margin-bottom:9px;color:#191919;font:500 16px/20px YS,Arial,sans-serif}
+.days-carousel,.conditions{user-select:none;-webkit-user-select:none;cursor:grab}
+[data-sliding]{cursor:grabbing;scroll-snap-type:none!important}
+@media (max-width:355px){
+  [data-topic] .chat-header{padding-inline:10px 15px}
+  .chat-actions{gap:12px}
+  .uv-now p,.uv-hint p{font-size:14px}
+  .chat-input p{font-size:15px}
+}
+@media (prefers-reduced-motion:no-preference){
+  [data-topic="uv"] .uv-hero{animation:appear .5s .14s cubic-bezier(.27,1.52,.42,1) both}
+  @keyframes appear{from{transform:translateY(12px) scale(.93);opacity:0}}
+}
 @media (max-width:520px){
   html:root{background:var(--browser-tint,#fff)}
   .weather-app{width:100%}
@@ -192,7 +316,7 @@ img{display:block;-webkit-user-drag:none}
 </head>
 <body>
 <main class="weather-app" aria-label="Прототип Погоды" id="weather-app">
-  <div class="home" id="home" aria-hidden="true">
+  <div class="home" id="home">
     <div class="location">
       <img src="assets/search.svg" alt=""><span class="place">район Хамовники</span>
       <span class="control"><img src="assets/star.svg" alt=""></span>
@@ -212,14 +336,112 @@ img{display:block;-webkit-user-drag:none}
         <span class="chip"><img src="assets/bird.png" alt="">Очень низкая<br>температура</span>
       </div>
       <ul class="forecast" id="forecast"></ul>
-      <div class="ad"><img class="ad-image" src="assets/new-ad.png" alt=""><span class="ad-menu"><img src="assets/ad-menu.svg" alt=""></span></div>
+      <div class="ad">
+        <div class="ad-media">
+          <img class="ad-image" src="assets/new-ad.png" alt="">
+          <span class="ad-menu"><img src="assets/ad-menu.svg" alt=""></span>
+        </div>
+        <p class="ad-title">Lada Vesta с выгодой<br>до 450 000 рублей<br>и мешком картошки</p>
+        <div class="ad-meta">
+          <span class="ad-brand"><img src="assets/ad-logo.png" alt=""></span>
+          lada.ru
+          <span>Реклама • 16+</span>
+        </div>
+        <div class="ad-action">Перейти на сайт</div>
+      </div>
+      <div class="feed-lower">
+        <section class="conditions" aria-label="Погода и самочувствие">
+          <button type="button" class="condition" id="uv-open" aria-haspopup="dialog" aria-label="УФ-индекс 7, высокий">
+            <span class="condition-dial" aria-hidden="true">
+              <span class="condition-arcs">
+                <img src="assets/feed-imgEllipse1601.svg" alt="" style="top:.19%;left:0">
+                <img src="assets/feed-imgEllipse1634.svg" alt="" style="top:50%;left:1.55%">
+              </span>
+              <img src="assets/feed-imgEllipse1638.svg" alt="" style="top:0;left:30px">
+              7
+            </span>
+            УФ-индекс
+            <span class="condition-note">высокий</span>
+          </button>
+          <div class="condition">
+            <span class="condition-dial">
+              <img src="assets/feed-imgNew.svg" alt="" style="top:0;left:0">
+              <img src="assets/feed-imgUiLineIcPollen.svg" alt="" style="top:12px;left:11px">
+            </span>
+            Пыльца
+            <span class="condition-note">берёза, амброзия и ещё 2</span>
+          </div>
+          <div class="condition">
+            <span class="condition-dial">
+              <span class="condition-arcs">
+                <img src="assets/feed-imgEllipse1602.svg" alt="" style="top:.19%;left:0">
+                <img src="assets/feed-imgEllipse1635.svg" alt="" style="top:35.72%;left:0">
+              </span>
+              <img src="assets/feed-imgEllipse1639.svg" alt="" style="top:5px;left:35px">
+              7
+            </span>
+            Магнитное поле
+            <span class="condition-note">сильная буря</span>
+          </div>
+          <div class="condition">
+            <span class="condition-dial condition-pressure">
+              <span class="condition-arcs">
+                <img src="assets/feed-imgEllipse1636.svg" alt="" style="top:50%;left:54.74%">
+                <img src="assets/feed-imgEllipse1637.svg" alt="" style="top:52.33%;left:.46%">
+                <img src="assets/feed-imgEllipse1641.svg" alt="" style="top:.24%;left:.77%">
+              </span>
+              <img src="assets/feed-imgEllipse1640.svg" alt="" style="top:13px;left:-4px">
+              748
+            </span>
+            Давление
+            <span class="condition-note">ниже нормы</span>
+          </div>
+          <div class="condition">
+            <span class="condition-moon"><img src="assets/feed-imgWaningGibbous1.svg" alt=""></span>
+            Луна
+            <span class="condition-note">убывающая</span>
+          </div>
+        </section>
+        <section class="daily" aria-label="Прогноз на 10 дней">
+          <p>Ближайшие 10 дней будут прохладными, с дождями и снегом, будет ниже нуля</p>
+          <button type="button" id="days-open" aria-haspopup="dialog">К чему готовиться?</button>
+          <ul class="daily-list"></ul>
+          <div class="daily-month">Прогноз на месяц <img src="assets/feed-imgArrowShortRight.svg" alt=""></div>
+        </section>
+      </div>
     </div>
   </div>
   <div class="card-underlay" id="card-underlay" aria-hidden="true" inert></div>
   <div class="backdrop" id="backdrop" aria-hidden="true"></div>
   <div class="sheet-window">
     <section class="sheet" id="sheet" aria-label="Погода и комфортность">
+      <div class="chat-header">
+        <button id="alice-close" type="button" aria-label="Закрыть Алису" title="Закрыть"><img src="assets/chat-imgPartBurger.svg" alt=""></button>
+        <img class="chat-logo" src="assets/chat-imgTypeMediatorStyleOutlineStateBlack.svg" alt="">Алиса AI
+        <div class="chat-actions" aria-hidden="true">
+          <img src="assets/chat-imgNeurochat.svg" alt=""><img src="assets/chat-imgSize24.svg" alt=""><img src="assets/chat-imgMoreHorizontal.svg" alt="">
+        </div>
+      </div>
       <div class="viewport" id="viewport" tabindex="-1">
+        <div class="chat-content">
+          <section class="uv-widget" aria-label="УФ-индекс">
+            <div class="uv-now">
+              <img class="uv-hero" src="assets/uv-sun.svg" alt="">
+              <strong class="uv-title">Сейчас низкий <span class="uv-number">1</span></strong>
+              <p>Солнце доброе, защита не нужна</p>
+            </div>
+            <div class="uv-hint">
+              <strong>С 10:00 будет умеренный</strong>
+              <p>Берегите голову и используйте крем</p>
+              <div class="uv-accessories" aria-hidden="true">
+                <img src="assets/uv-spf.svg" alt=""><img src="assets/uv-hat.svg" alt="">
+              </div>
+            </div>
+            <div class="uv-chart" aria-label="УФ-индекс по часам"></div>
+          </section>
+          <ol class="days-carousel" tabindex="0" aria-label="Прогноз на 10 дней, листайте вбок"></ol>
+          <p class="alice-answer" aria-live="polite" aria-atomic="true"></p>
+        </div>
         <div class="sheet-content">
           <div class="alice-panel" aria-hidden="true">
             <div class="alice-header">
@@ -281,12 +503,60 @@ img{display:block;-webkit-user-drag:none}
         </div>
       </div>
       <div class="bottom-fade" aria-hidden="true"></div>
+      <div class="chat-footer" aria-hidden="true">
+        <div class="chat-input">
+          <p>Сколько ещё будет идти дождь?</p>
+          <div class="chat-commands">
+            <img src="assets/chat-imgLeftIcon.svg" alt="">
+            <span class="chat-chip"><img src="assets/chat-imgWeather.svg" alt="">Погода<img src="assets/chat-imgIcon.svg" alt=""></span>
+            <img src="assets/chat-imgAliceOkniks.svg" alt="">
+          </div>
+        </div>
+      </div>
       <button class="glass expand" id="expand" type="button" aria-controls="viewport" aria-expanded="false">Развернуть</button>
       <div class="glass composer" id="composer" aria-label="Поле вопроса" inert><span class="add" aria-hidden="true"><img src="assets/plus.svg" alt=""></span><input id="question" placeholder="Спросите о чём угодно" aria-label="Вопрос" readonly tabindex="-1"><span class="send" aria-hidden="true"><img src="assets/send.svg" alt=""></span></div>
     </section>
   </div>
 </main>
 <script>
+const forecastDays = [
+  {date:'25 декабря', day:'Сегодня',     high:1,  low:-1, icon:'rain',  note:'днём',       weekend:false},
+  {date:'26 декабря', day:'Завтра',      high:1,  low:-2, icon:'cloud', note:'',           weekend:true},
+  {date:'27 декабря', day:'Воскресенье', high:1,  low:-1, icon:'cloud', note:'',           weekend:true},
+  {date:'28 декабря', day:'Понедельник', high:3,  low:-5, icon:'cloud', note:'',           weekend:false},
+  {date:'29 декабря', day:'Вторник',     high:0,  low:-5, icon:'snow',  note:'утро, вечер',weekend:false},
+  {date:'30 декабря', day:'Среда',       high:-2, low:-6, icon:'sun',   note:'',           weekend:false},
+  {date:'31 декабря', day:'Четверг',     high:-3, low:-7, icon:'snow',  note:'утром',      weekend:false},
+  {date:'1 января',   day:'Пятница',     high:-2, low:-6, icon:'sun',   note:'',           weekend:false},
+  {date:'2 января',   day:'Суббота',     high:0,  low:-3, icon:'rain',  note:'утром',      weekend:true},
+  {date:'3 января',   day:'Воскресенье', high:1,  low:-2, icon:'cloud', note:'',           weekend:true}
+];
+
+function forecastIcon(icon) {
+  const cloud = '<img src="assets/feed-imgCloud.svg" alt="" style="top:4.5px;left:3.54px">';
+  const drop = '<img src="assets/feed-imgDrop.svg" alt="">';
+  const flake = '<img src="assets/feed-imgSnowflake.svg" alt="">';
+  const icons = {
+    sun: ['Ясно', '<img src="assets/feed-imgSun.svg" alt="">'],
+    cloud: ['Облачно', cloud],
+    rain: ['Дождь', cloud + drop + drop],
+    snow: ['Снег', '<img src="assets/feed-imgPartDay.svg" alt="" style="top:2.58px;left:16.32px"><img src="assets/feed-imgCloud1.svg" alt="" style="top:5.78px;left:4.5px">' + flake + flake]
+  };
+  const [label, images] = icons[icon];
+  return `<span class="forecast-icon forecast-icon-${icon}" role="img" aria-label="${label}">${images}</span>`;
+}
+
+const formatDegrees = value => (value > 0 ? '+' : '') + String(value).replace('-', '−') + '°';
+(() => {
+  document.querySelector('.daily-list').innerHTML = forecastDays.map(({date,day,high,low,icon,note,weekend}, i) => `
+    <li class="daily-row">
+      <span><span class="daily-date${weekend ? ' weekend' : ''}">${date}</span>${day}</span>
+      <span class="daily-weather">${forecastIcon(icon)}${note}</span>
+      <span class="daily-high">${i ? '' : '<span class="daily-date">День</span>'}${formatDegrees(high)}</span>
+      <span class="daily-low">${i ? '' : '<span class="daily-date">Ночь</span>'}${formatDegrees(low)}</span>
+    </li>`).join('');
+})();
+
 const app = document.querySelector('#weather-app');
 const sheet = document.querySelector('#sheet');
 const viewport = document.querySelector('#viewport');
@@ -304,6 +574,109 @@ const cardHeight = Number.parseFloat(appStyle.getPropertyValue('--card-height'))
 const panel = sheet.querySelector('.alice-panel');
 const metricHeading = chart.querySelector('.metric-heading');
 const advicePreview = sheet.querySelector('.advice-preview');
+
+const carousel = sheet.querySelector('.days-carousel');
+const answer = sheet.querySelector('.alice-answer');
+const week = ['Пт','Сб','Вс','Пн','Вт','Ср','Чт'];
+carousel.innerHTML = forecastDays.map(({date,high,low,icon}, i) => {
+  const month = date.endsWith('декабря') ? '12' : '01';
+  const dateLabel = String(parseInt(date,10)).padStart(2,'0') + '.' + month;
+  return `<li class="day-slide">${week[i%7]} ${dateLabel}${forecastIcon(icon)}<strong>${formatDegrees(high)}</strong>ночью ${formatDegrees(low)}</li>`;
+}).join('');
+
+const uvIndex = [1,4,5,7,7,5,5,1,1,1,0];
+sheet.querySelector('.uv-chart').innerHTML = uvIndex.map((value,i) => {
+  const color = value >= 6 ? '#ff981f' : value >= 3 ? '#fcd94f' : '#e7e8ef';
+  return `<div class="uv-hour" aria-label="${i+9}:00, индекс ${value}">
+    <span class="uv-bar" style="--value:${Math.max(3,10*value)}px;--bar:${color}">${value}</span>${i+9}
+  </div>`;
+}).join('');
+
+const replies = {
+  uv: 'Сейчас УФ-индекс всего 1. С 12 до 14 часов он поднимется до 7 — это максимум за день.\n\nДля долгой прогулки лучше выбрать время после 16:00, когда индекс снова опустится до 1.',
+  days: 'В выходные будет облачно, днём около +1°. Самый тёплый день — понедельник, 28 декабря. Воздух прогреется до +3°.\n\nК Новому году похолодает. Утром 31 декабря пойдёт снег, днём будет −3°, а ночью до −7°. Если встречаете полночь на улице, пригодятся тёплая куртка и варежки.'
+};
+let typingFrame = 0;
+let followAnswer = false;
+function stopTyping() {
+  cancelAnimationFrame(typingFrame);
+  answer.removeAttribute('data-typing');
+  answer.setAttribute('aria-busy','false');
+  followAnswer = false;
+}
+function typeReply(topic) {
+  const message = replies[topic];
+  if (reduceMotion.matches) {
+    answer.textContent = message;
+    return;
+  }
+  followAnswer = true;
+  answer.setAttribute('aria-busy','true');
+  answer.setAttribute('data-typing','');
+  let next = performance.now() + 390;
+  const followFrom = next + (topic === 'uv' ? 650 : 0);
+  let cursor = 0;
+  let bottom = 0;
+  function tick(now) {
+    if (now >= next && cursor < message.length) {
+      cursor = Math.min(message.length,cursor + 2);
+      answer.textContent = message.slice(0,cursor);
+      next = now + (/[.!?]/.test(message.slice(cursor-2,cursor)) ? 175 : 37);
+      if (cursor === message.length) answer.removeAttribute('data-typing');
+      if (followAnswer) bottom = maxScroll();
+    }
+    const distance = followAnswer && now >= followFrom ? bottom - viewport.scrollTop : 0;
+    if (distance > 0) viewport.scrollTop += Math.max(1,distance * .155);
+    if (cursor < message.length || distance > 1) typingFrame = requestAnimationFrame(tick);
+    else stopTyping();
+  }
+  typingFrame = requestAnimationFrame(tick);
+}
+for (const event of ['pointerdown','wheel','touchstart','keydown']) {
+  sheet.addEventListener(event, () => { followAnswer = false; }, {passive:true});
+}
+
+// Keep touch scrolling native. Add equivalent dragging and arrow keys for presentations on a laptop.
+for (const row of [carousel,document.querySelector('.conditions')]) {
+  let drag = null;
+  let suppressClick = false;
+  row.addEventListener('pointerdown', event => {
+    suppressClick = false;
+    if (event.pointerType === 'mouse' && event.button === 0)
+      drag = {x:event.clientX, y:event.clientY, left:row.scrollLeft, id:event.pointerId};
+  });
+  row.addEventListener('pointermove', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    if (!suppressClick) {
+      const dy = event.clientY - drag.y;
+      if (Math.max(Math.abs(dx),Math.abs(dy)) < 6) return;
+      if (Math.abs(dx) <= Math.abs(dy)) { drag = null; return; }
+      row.setPointerCapture(event.pointerId);
+      row.setAttribute('data-sliding','');
+      suppressClick = true;
+    }
+    row.scrollLeft = drag.left - dx;
+  });
+  function release() {
+    drag = null;
+    row.removeAttribute('data-sliding');
+  }
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  row.addEventListener('click', event => {
+    if (suppressClick && event.detail) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  },true);
+  row.addEventListener('keydown', event => {
+    if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    const step = row.children[1].offsetLeft - row.children[0].offsetLeft;
+    row.scrollBy({left:(event.key === 'ArrowLeft' ? -step : step),behavior:reduceMotion.matches ? 'instant' : 'smooth'});
+  });
+}
 
 // Leave an inert copy of the original card underneath the scrim during a swipe.
 const previewWeather = sheet.querySelector('.weather').cloneNode(true);
@@ -350,6 +723,8 @@ const phase = (value, start, end) => {
 };
 
 let state = 'closed';
+let opener = expand;
+let returnFocus = false;
 let gesture = null;
 let edgeTouch = null;
 let pull = 0;
@@ -385,8 +760,14 @@ function setPull(value, strength = Math.max(0, 1 - Math.abs(value) / 480)) {
 
 function positionSheet(progress, size) {
   const pageTop = Math.max(0, window.scrollY);
-  const top = mix(size.top, pageTop + size.openTop, progress);
   app.style.setProperty('--page-offset', `${pageTop}px`);
+  if (app.dataset.topic) {
+    const inset = size.openTop - 1;
+    app.style.setProperty('--sheet-top', `${pageTop + inset}px`);
+    app.style.setProperty('--sheet-height', `${app.clientHeight - inset}px`);
+    return;
+  }
+  const top = mix(size.top, pageTop + size.openTop, progress);
   app.style.setProperty('--sheet-top', `${top}px`);
   app.style.setProperty('--sheet-height', `${mix(cardHeight, size.openHeight, progress)}px`);
 }
@@ -430,8 +811,10 @@ function animate(duration, update, finish) {
 
 function exposeOpen(isOpen) {
   app.toggleAttribute('data-open', isOpen);
+  document.documentElement.classList.toggle('sheet-open', isOpen);
+  document.querySelector('#home').inert = isOpen;
   document.querySelector('meta[name="theme-color"]').content = isOpen ? '#666666' : '#ffffff';
-  expand.setAttribute('aria-expanded', String(isOpen));
+  opener.setAttribute('aria-expanded', String(isOpen));
   expand.inert = isOpen;
   details.inert = !isOpen;
   details.setAttribute('aria-hidden', String(!isOpen));
@@ -452,21 +835,40 @@ function exposeOpen(isOpen) {
   }
 }
 
-function openSheet() {
+function openSheet(topic, trigger = expand) {
   if (state !== 'closed') return;
+  opener = trigger;
+  returnFocus = !topic || trigger.matches(':focus-visible');
   state = 'opening';
+  if (topic) {
+    app.dataset.topic = topic;
+    sheet.setAttribute('aria-label', topic === 'uv' ? 'Алиса AI · УФ-индекс' : 'Алиса AI · Прогноз на 10 дней');
+    answer.textContent = '';
+  }
   exposeOpen(true);
+  viewport.scrollTop = 0;
   viewport.focus({preventScroll:true});
   const size = layout();
-  animate(560, t => render(ease(t), size), () => {
+  if (topic) {
+    carousel.scrollLeft = 0;
+    positionSheet(1,size);
+    setPull(app.clientHeight,1);
+  }
+  animate(topic ? 400 : 560, t => {
+    const progress = ease(t);
+    if (topic) setPull((1-progress) * app.clientHeight,1);
+    render(progress, size);
+  }, () => {
     render(1, layout());
     state = 'open';
+    if (topic) typeReply(topic);
   });
 }
 
 function closeSheet(direction = 1) {
   if (state !== 'open') return;
   state = 'closing';
+  stopTyping();
   gesture = null;
   edgeTouch = null;
   cancelAnimationFrame(glideFrame);
@@ -476,7 +878,8 @@ function closeSheet(direction = 1) {
   wheel = {last:-Infinity, edge:0, distance:0, timer:0};
   const offsetFrom = pull;
   const top = sheet.offsetTop - window.scrollY;
-  const offsetTo = direction > 0 ? app.clientHeight - top + 4 : -top - sheet.clientHeight - 4;
+  const bleed = parseFloat(appStyle.getPropertyValue('--toolbar-bleed')) || 0;
+  const offsetTo = direction > 0 ? app.clientHeight - top + bleed + 4 : -top - sheet.clientHeight - bleed - 4;
   const backdropFrom = backdropStrength;
   const flightDuration = 320;
   const fadeDuration = 430;
@@ -489,9 +892,11 @@ function closeSheet(direction = 1) {
   }, () => {
     state = 'closed';
     exposeOpen(false);
+    delete app.dataset.topic;
+    sheet.setAttribute('aria-label','Погода и комфортность');
     setPull(0);
     render(0, layout());
-    expand.focus({preventScroll:true});
+    if (returnFocus) opener.focus({preventScroll:true});
   });
 }
 
@@ -540,11 +945,19 @@ function coast(velocity) {
   });
 }
 
-expand.addEventListener('click', openSheet);
+expand.addEventListener('click', () => openSheet());
+for (const topic of ['uv','days']) {
+  const trigger = document.querySelector('#' + topic + '-open');
+  trigger.setAttribute('aria-controls',sheet.id);
+  trigger.setAttribute('aria-expanded','false');
+  trigger.addEventListener('click', () => openSheet(topic,trigger));
+}
+document.querySelector('#alice-close').addEventListener('click', () => closeSheet());
 document.querySelector('#backdrop').addEventListener('click', () => closeSheet());
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && state === 'open') {
     event.preventDefault();
+    returnFocus = true;
     closeSheet();
   }
 });
@@ -614,19 +1027,21 @@ viewport.addEventListener('click', event => {
   event.stopPropagation();
 }, true);
 
-viewport.addEventListener('touchstart', event => {
+sheet.addEventListener('touchstart', event => {
   if (edgeTouch?.active) springBack();
   edgeTouch = null;
   if (state !== 'open' || event.touches.length !== 1) return;
   cancelAnimationFrame(glideFrame);
-  const edge = scrollEdge();
+  const fromHeader = event.target.closest('.chat-header');
+  if (!fromHeader && !viewport.contains(event.target)) return;
+  const edge = fromHeader ? 1 : scrollEdge();
   if (!edge) return;
   const touch = event.touches[0];
-  edgeTouch = {id:touch.identifier, edge, x:touch.clientX, startY:touch.clientY, y:touch.clientY,
+  edgeTouch = {id:touch.identifier, edge, both:!fromHeader && maxScroll() <= 1, x:touch.clientX, startY:touch.clientY, y:touch.clientY,
     time:performance.now(), velocity:0, overpull:0, active:false};
 }, {passive:true});
 
-viewport.addEventListener('touchmove', event => {
+sheet.addEventListener('touchmove', event => {
   const drag = edgeTouch;
   if (!drag || state !== 'open' || event.touches.length !== 1) return;
   const touch = event.touches[0];
@@ -635,6 +1050,7 @@ viewport.addEventListener('touchmove', event => {
   if (!drag.active) {
     const horizontal = Math.abs(touch.clientX - drag.x);
     if (Math.max(horizontal, Math.abs(distance)) < 3) return;
+    if (drag.both) drag.edge = Math.sign(distance);
     // Let the browser own the entire scroll unless this gesture starts on an edge and pulls outward.
     if (horizontal >= Math.abs(distance) || Math.sign(distance) !== drag.edge || !event.cancelable) {
       edgeTouch = null;
@@ -663,15 +1079,15 @@ function endTouch(event) {
   if (event.type === 'touchend' && shouldDismiss(drag.overpull, velocity)) closeSheet(drag.edge);
   else springBack();
 }
-viewport.addEventListener('touchend', endTouch, {passive:true});
-viewport.addEventListener('touchcancel', endTouch, {passive:true});
+sheet.addEventListener('touchend', endTouch, {passive:true});
+sheet.addEventListener('touchcancel', endTouch, {passive:true});
 
 viewport.addEventListener('wheel', event => {
   if (state !== 'open' || gesture || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
   cancelAnimationFrame(glideFrame);
   const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1);
   const direction = -Math.sign(delta);
-  const atEdge = direction !== 0 && direction === scrollEdge();
+  const atEdge = direction !== 0 && (maxScroll() <= 1 || direction === scrollEdge());
   const now = performance.now();
   if (now - wheel.last > 140) {
     wheel.edge = atEdge ? direction : 0;

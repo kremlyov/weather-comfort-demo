@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="44.3249" height="50.8571" viewBox="0 0 44.3249 50.8571" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Waning gibbous" filter="url(#filter0_f_0_829)">
+<path d="M25.4286 6C28.4362 6 31.284 6.68366 33.8256 7.90365C35.8533 11.5713 38.3249 17.6384 38.3249 25.4286C38.3249 33.2184 35.8532 39.2854 33.8256 42.953C31.284 44.1731 28.4362 44.8571 25.4286 44.8571C14.6985 44.8571 6 36.1587 6 25.4286C6 14.6985 14.6985 6 25.4286 6Z" fill="url(#paint0_linear_0_829)"/>
+</g>
+<defs>
+<filter id="filter0_f_0_829" x="0" y="0" width="44.3249" height="50.8571" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_0_829"/>
+</filter>
+<linearGradient id="paint0_linear_0_829" x1="22.1625" y1="6" x2="22.1625" y2="44.8571" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFCE47"/>
+<stop offset="1" stop-color="#FFB300"/>
+</linearGradient>
+</defs>
+</svg>

@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="31" height="34" viewBox="0 0 31 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Sandclock">
+<g id="Up">
+<path id="Subtract" d="M0 0C8.00815 9.81082e-05 14.5 5.37264 14.5 12V0H0Z" fill="black"/>
+<rect id="Rectangle 240649636" x="14.5" width="2" height="12" fill="black"/>
+<path id="Subtract_2" d="M31 0C22.9919 9.81082e-05 16.5 5.37264 16.5 12V0H31Z" fill="black"/>
+</g>
+<g id="Gum">
+<rect id="Rectangle 240649638" x="14.5" y="12" width="2" height="16" fill="black"/>
+</g>
+<g id="Down">
+<path id="Subtract_3" d="M8.5 34C11.8137 34 14.5 31.3137 14.5 28V34H8.5Z" fill="black"/>
+<rect id="Rectangle 240649637" x="14.5" y="28" width="2" height="6" fill="black"/>
+<path id="Subtract_4" d="M22.5 34C19.1863 34 16.5 31.3137 16.5 28V34H22.5Z" fill="black"/>
+</g>
+</g>
+</svg>
